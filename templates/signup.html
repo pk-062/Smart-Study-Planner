@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="glass-card" style="width: 500px; padding: 3.5rem; text-align: left; background: rgba(15, 23, 42, 0.8);">
+    <div style="margin-bottom: 2.5rem;">
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Intelligence</h1>
+        <p style="color: var(--text-secondary); line-height: 1.5;">Initialize your system profile to begin optimization.</p>
+    </div>
+    
+    <form method="POST">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Full Name</label>
+                <input type="text" name="name" placeholder="John Doe" required>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Course Title</label>
+                <input type="text" name="course" placeholder="B.Sc. Physics" required>
+            </div>
+        </div>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Operative Username</label>
+            <input type="text" name="username" placeholder="johndoe123" required>
+        </div>
+        
+        <div style="margin-bottom: 2.5rem;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Security Key</label>
+            <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1rem;">Register System Profile</button>
+    </form>
+    
+    <p style="margin-top: 3rem; text-align: center; color: var(--text-dim); font-size: 0.9rem;">
+        Already registered? <a href="{{ url_for('login') }}" style="color: var(--accent-secondary); text-decoration: none; font-weight: 700;">Login to Console</a>
+    </p>
+</div>
+{% endblock %}

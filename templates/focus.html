@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="height: calc(100vh - 160px); display: flex; align-items: center; justify-content: center; flex-direction: column;">
+    <div style="text-align: center; margin-bottom: 4rem;">
+        <h1 style="font-size: 3rem; letter-spacing: -0.05em; margin-bottom: 1rem;">Deep Work Protocol</h1>
+        <p style="color: var(--text-secondary); font-size: 1.1rem;">Silence the noise. Optimize your cognitive output.</p>
+    </div>
+
+    <div class="glass-card" style="width: 500px; padding: 4rem; display: flex; flex-direction: column; align-items: center; gap: 3rem; background: radial-gradient(circle at center, rgba(99, 102, 241, 0.1), transparent);">
+        <!-- Timer Display -->
+        <div style="position: relative; width: 280px; height: 280px; display: flex; align-items: center; justify-content: center;">
+            <svg style="position: absolute; width: 100%; height: 100%; transform: rotate(-90deg);">
+                <circle cx="140" cy="140" r="130" fill="none" stroke="var(--glass-border)" stroke-width="8"></circle>
+                <circle id="timer-progress" cx="140" cy="140" r="130" fill="none" stroke="var(--accent-primary)" stroke-width="8" stroke-dasharray="816" stroke-dashoffset="0" style="transition: stroke-dashoffset 1s linear;"></circle>
+            </svg>
+            <div id="timer-display" style="font-size: 4.5rem; font-weight: 900; font-variant-numeric: tabular-nums;">25:00</div>
+        </div>
+
+        <!-- Controls -->
+        <div style="display: flex; gap: 1.5rem; width: 100%;">
+            <button id="timer-btn" class="btn-primary" style="flex: 2; justify-content: center; font-size: 1.1rem; padding: 1rem;" onclick="toggleTimer()">Initialize Session</button>
+            <button class="btn-secondary" style="flex: 1; justify-content: center;" onclick="resetTimer()">Reset</button>
+        </div>
+
+        <!-- Mode Select -->
+        <div style="display: flex; gap: 0.5rem; background: rgba(0,0,0,0.2); padding: 0.4rem; border-radius: 12px; border: 1px solid var(--glass-border);">
+            <button class="mode-btn active" onclick="setTimer(25, this)" style="padding: 0.5rem 1rem; border:none; background:transparent; color:white; font-size: 0.8rem; font-weight: 600; cursor:pointer; border-radius: 8px;">Focus</button>
+            <button class="mode-btn" onclick="setTimer(5, this)" style="padding: 0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); font-size: 0.8rem; font-weight: 600; cursor:pointer; border-radius: 8px;">Short Break</button>
+            <button class="mode-btn" onclick="setTimer(15, this)" style="padding: 0.5rem 1rem; border:none; background:transparent; color:var(--text-secondary); font-size: 0.8rem; font-weight: 600; cursor:pointer; border-radius: 8px;">Long Break</button>
+        </div>
+
+        <!-- Custom Manual Input -->
+        <div style="display: flex; align-items: center; gap: 1rem; margin-top: -1rem;">
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <label style="font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase;">Custom (Mins)</label>
+                <input type="number" id="custom-min" value="25" min="1" max="120" style="width: 80px; padding: 0.4rem; text-align: center; background: rgba(0,0,0,0.3); border: 1px solid var(--glass-border); color: white; border-radius: 8px;">
+            </div>
+            <button class="btn-secondary" style="margin-top: 1rem; padding: 0.5rem 1rem; font-size: 0.8rem;" onclick="applyCustomTime()">Apply</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let timeLeft = 25 * 60;
+    let timerId = null;
+    let initialTime = 25 * 60;
+
+    const display = document.getElementById('timer-display');
+    const btn = document.getElementById('timer-btn');
+    const progressBar = document.getElementById('timer-progress');
+    const circumference = 2 * Math.PI * 130;
+
+    function updateDisplay() {
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        display.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        
+        // Update Progress Ring
+        const offset = circumference - (timeLeft / initialTime) * circumference;
+        progressBar.style.strokeDashoffset = offset;
+    }
+
+    function toggleTimer() {
+        if (timerId) {
+            clearInterval(timerId);
+            timerId = null;
+            btn.textContent = 'Resume Protocol';
+            btn.classList.remove('active');
+        } else {
+            timerId = setInterval(() => {
+                timeLeft--;
+                updateDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerId);
+                    timerId = null;
+                    new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg').play();
+                }
+            }, 1000);
+            btn.textContent = 'Suspend session';
+            btn.classList.add('active');
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timerId);
+        timerId = null;
+        timeLeft = initialTime;
+        updateDisplay();
+        btn.textContent = 'Initialize Session';
+    }
+
+    function setTimer(mins, el) {
+        if (el) {
+            document.querySelectorAll('.mode-btn').forEach(b => {
+                b.style.color = 'var(--text-secondary)';
+                b.style.background = 'transparent';
+            });
+            el.style.color = 'white';
+            el.style.background = 'rgba(255,255,255,0.05)';
+        }
+        
+        clearInterval(timerId);
+        timerId = null;
+        initialTime = mins * 60;
+        timeLeft = initialTime;
+        updateDisplay();
+        btn.textContent = 'Initialize Session';
+        document.getElementById('custom-min').value = mins;
+    }
+
+    function applyCustomTime() {
+        const mins = parseInt(document.getElementById('custom-min').value);
+        if (mins > 0 && mins <= 240) {
+            setTimer(mins, null);
+        }
+    }
+
+    updateDisplay();
+</script>
+
+<style>
+    .mode-btn { transition: var(--transition); }
+    .mode-btn:hover { background: rgba(255,255,255,0.02) !important; }
+</style>
+{% endblock %}

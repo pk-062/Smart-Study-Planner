@@ -1,0 +1,10 @@
+.env
+instance/
+__pycache__/
+*.pyc
+.pytest_cache/
+scratch/
+server_error.log
+test_internal_chat.py
+node_modules/
+.DS_Store

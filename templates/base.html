@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligence | AI Study Planner</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Extra icons for the sidebar navigation */
+        .icon { font-style: normal; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        {% if current_user.is_authenticated %}
+        <!-- Fixed Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <span>✦</span> Intelligence 
+            </div>
+            
+            <nav class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">
+                    <i class="icon">🏠</i> <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('timetable') }}" class="{{ 'active' if request.endpoint == 'timetable' }}">
+                    <i class="icon">📅</i> <span>Timetable</span>
+                </a>
+                <a href="{{ url_for('subjects') }}" class="{{ 'active' if request.endpoint == 'subjects' }}">
+                    <i class="icon">📚</i> <span>Syllabus</span>
+                </a>
+                <a href="{{ url_for('focus_mode') }}" class="{{ 'active' if request.endpoint == 'focus_mode' }}">
+                    <i class="icon">⏱️</i> <span>Focus Mode</span>
+                </a>
+                <a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' }}">
+                    <i class="icon">📊</i> <span>Analytics</span>
+                </a>
+                
+                <div style="margin: 2rem 0; border-top: 1px solid var(--glass-border); opacity: 0.3;"></div>
+                
+                <a href="{{ url_for('logout') }}" style="color: var(--accent-danger);">
+                    <i class="icon">🚪</i> <span>Exit Session</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Wrapper -->
+        <div class="main-wrapper">
+            <!-- Top Navbar -->
+            <header class="top-navbar">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <button class="mobile-toggle btn-secondary" id="mobile-toggle" style="display: none; padding: 0.5rem; border-radius: 8px;">☰</button>
+                    <h3 style="font-weight: 500; color: var(--text-secondary);">System Status: <span style="color: var(--accent-success);">Active</span></h3>
+                </div>
+                
+                <div style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div class="quick-actions" style="display: flex; gap: 0.5rem;">
+                        <button class="btn-secondary" style="padding: 10px;" onclick="window.location.href='/subjects'">+ New Subject</button>
+                    </div>
+                    <div class="user-profile" style="display: flex; align-items: center; gap: 0.75rem; padding-left: 1.5rem; border-left: 1px solid var(--glass-border);">
+                        <div style="text-align: right;">
+                            <p style="font-weight: 600; font-size: 0.85rem;">{{ current_user.name }}</p>
+                            <p style="font-size: 0.75rem; color: var(--text-secondary);">{{ current_user.course }}</p>
+                        </div>
+                        <div style="width: 36px; height: 36px; background: var(--accent-primary); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: white;">
+                            {{ current_user.name[0].upper() }}
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <main class="content-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div id="toast-container" style="position: fixed; top: 80px; right: 2rem; z-index: 200; display: flex; flex-direction: column; gap: 1rem;">
+                            {% for category, message in messages %}
+                                <div class="glass-card fade-in" style="border-left: 4px solid var(--accent-{{ 'success' if category == 'success' else 'danger' if category == 'danger' else 'warning' }}); padding: 1rem 1.5rem; min-width: 300px; box-shadow: var(--shadow-lg);">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <div class="page-transition">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+        {% else %}
+        <!-- Auth Wrapper -->
+        <main style="width: 100%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top left, #1a1f2e, #020617);">
+            {% block auth_content %}{% endblock %}
+        </main>
+        {% endif %}
+    </div>
+
+    <!-- AI Chatbot (Only if Auth) -->
+    {% if current_user.is_authenticated %}
+    <div id="ai-trigger" style="position: fixed; bottom: 2rem; right: 2rem; width: 60px; height: 60px; background: var(--accent-primary); border-radius: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-lg); transition: var(--transition); z-index: 1000;" onclick="toggleChat()">
+        <span style="font-size: 1.5rem;">🤖</span>
+    </div>
+
+    <div id="chat-window" class="glass-card" style="position: fixed; bottom: 6.5rem; right: 2rem; width: 400px; height: 550px; display: none; flex-direction: column; z-index: 1000; padding: 0; overflow: hidden; border: 1px solid var(--accent-primary);">
+        <div style="padding: 1.25rem; background: var(--accent-primary); display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="font-size: 1.2rem;">✨</span>
+                <div>
+                    <h3 style="color: white; font-size: 0.95rem; margin: 0;">Nexus AI</h3>
+                    <p style="color: rgba(255,255,255,0.7); font-size: 0.65rem; margin: 0;">System Strategist | Online</p>
+                </div>
+            </div>
+            <button onclick="toggleChat()" style="background: transparent; color: white; border: none; font-size: 1.2rem; cursor: pointer;">✕</button>
+        </div>
+        <div id="chat-messages" style="flex: 1; padding: 1.5rem; overflow-y: auto; display: flex; flex-direction: column; gap: 1rem; scroll-behavior: smooth;">
+            <!-- Messages load here -->
+        </div>
+        <div id="typing-indicator" style="display: none; padding: 0 1.5rem 1rem; align-items: center; gap: 0.5rem;">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <span style="font-size: 0.7rem; color: var(--text-secondary);">Nexus is analyzing...</span>
+        </div>
+        <div style="padding: 1rem; border-top: 1px solid var(--glass-border); display: flex; gap: 0.5rem; background: rgba(0,0,0,0.2);">
+            <input type="text" id="chat-input" placeholder="Query the system..." style="margin: 0; padding: 0.6rem 1rem;">
+            <button class="btn-primary" onclick="sendMessage()" style="padding: 0.6rem 1.25rem;">↑</button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Global Scripts -->
+    <script>
+        function toggleChat() {
+            const win = document.getElementById('chat-window');
+            win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+            if (win.style.display === 'flex') loadHistory();
+        }
+
+        async function loadHistory() {
+            const msgBox = document.getElementById('chat-messages');
+            msgBox.innerHTML = '<p style="text-align:center; color: var(--text-secondary); font-size: 0.8rem;">Retrieving context...</p>';
+            try {
+                const res = await fetch('/api/chat');
+                const data = await res.json();
+                msgBox.innerHTML = '';
+                data.forEach(m => appendMessage(m.message, m.is_user));
+                scrollToBottom();
+            } catch (e) {}
+        }
+
+        function appendMessage(text, isUser) {
+            const div = document.createElement('div');
+            div.style.padding = '0.75rem 1rem';
+            div.style.borderRadius = '14px';
+            div.style.maxWidth = '85%';
+            div.style.fontSize = '0.85rem';
+            div.className = 'fade-in message-bubble';
+            
+            if (isUser) {
+                div.style.alignSelf = 'flex-end';
+                div.style.background = 'var(--accent-primary)';
+                div.style.color = 'white';
+                div.style.borderBottomRightRadius = '4px';
+                div.textContent = text;
+            } else {
+                div.style.alignSelf = 'flex-start';
+                div.style.background = 'rgba(255,255,255,0.05)';
+                div.style.color = 'var(--text-primary)';
+                div.style.borderBottomLeftRadius = '4px';
+                div.style.border = '1px solid var(--glass-border)';
+                // Render markdown for AI
+                div.innerHTML = marked.parse(text);
+                
+                // Style any lists or code blocks inside the markdown
+                div.querySelectorAll('p').forEach(p => p.style.margin = '0 0 0.5rem 0');
+                div.querySelectorAll('pre').forEach(pre => {
+                    pre.style.background = 'rgba(0,0,0,0.3)';
+                    pre.style.padding = '0.5rem';
+                    pre.style.borderRadius = '6px';
+                    pre.style.overflowX = 'auto';
+                    pre.style.fontSize = '0.75rem';
+                });
+            }
+            document.getElementById('chat-messages').appendChild(div);
+        }
+
+        function scrollToBottom() {
+            const box = document.getElementById('chat-messages');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            appendMessage(text, true);
+            input.value = '';
+            scrollToBottom();
+            
+            const typing = document.getElementById('typing-indicator');
+            typing.style.display = 'flex';
+            scrollToBottom();
+            
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({message: text})
+                });
+                const data = await res.json();
+                typing.style.display = 'none';
+                appendMessage(data.response, false);
+                scrollToBottom();
+            } catch (e) {
+                typing.style.display = 'none';
+                appendMessage("System link failed. Please retry optimization.", false);
+            }
+        }
+
+        // Auto-dismiss toasts
+        setTimeout(() => {
+            const toasts = document.getElementById('toast-container');
+            if (toasts) toasts.style.transition = 'opacity 0.5s';
+            if (toasts) toasts.style.opacity = '0';
+            setTimeout(() => toasts?.remove(), 500);
+        }, 5000);
+    </script>
+</body>
+</html>

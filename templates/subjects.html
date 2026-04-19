@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="section-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 3rem;">
+    <div>
+        <h1 style="font-size: 2.25rem;">Syllabus Intelligence</h1>
+        <p style="color: var(--text-secondary);">Structure your learning path and track component mastery.</p>
+    </div>
+    <button class="btn-primary" onclick="openSubjectModal()">
+        ➕ <span>Add New Subject</span>
+    </button>
+</div>
+
+<div class="subjects-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 2rem;">
+    {% if subjects %}
+        {% for subject in subjects %}
+        <div class="glass-card" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                <div>
+                    <h2 style="font-size: 1.5rem;">{{ subject.name }}</h2>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                        Exam: {{ subject.exam_date.strftime('%d %b %Y') }}
+                    </p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                    <button class="btn-secondary" style="padding: 0.5rem; font-size: 0.8rem;" onclick="openEditSubjectModal('{{ subject.id }}', '{{ subject.name }}', '{{ subject.exam_date.strftime('%Y-%m-%d') }}', '{{ subject.confidence_level }}')">✏️</button>
+                    <form action="{{ url_for('delete_subject', subject_id=subject.id) }}" method="POST" onsubmit="return confirm('Delete subject and all its data?')">
+                        <button class="btn-secondary" style="padding: 0.5rem; font-size: 0.8rem; color: var(--accent-danger);">🗑️</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Subject Stats -->
+            <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; padding: 1rem; background: rgba(255,255,255,0.02); border-radius: 12px; border: 1px solid var(--glass-border);">
+                <div>
+                    <p style="font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase;">Confidence</p>
+                    <p style="font-weight: 700; color: {{ 'var(--accent-warning)' if subject.confidence_level <= 2 else 'var(--accent-success)' }};">
+                        {{ '⭐' * subject.confidence_level }}
+                    </p>
+                </div>
+                <div>
+                     {% set completed = subject.topics|selectattr('is_completed', 'equalto', true)|list|length %}
+                     {% set total = subject.topics|length %}
+                     {% set pct = (completed/total*100)|int if total > 0 else 0 %}
+                    <p style="font-size: 0.65rem; color: var(--text-dim); text-transform: uppercase;">Mastery: {{ pct }}%</p>
+                    <div class="progress-container" style="margin-top: 0.25rem;">
+                        <div class="progress-bar" style="width: {{ pct }}%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Topics List -->
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3 style="font-size: 1rem;">Component Mastery</h3>
+                    <button class="btn-secondary" style="font-size: 0.75rem; padding: 0.4rem 0.75rem;" onclick="openTopicModal('{{ subject.id }}')">+ Add Topic</button>
+                </div>
+                
+                <div style="display: flex; flex-direction: column; gap: 0.5rem; max-height: 250px; overflow-y: auto; padding-right: 0.5rem;" class="topics-list">
+                    {% for topic in subject.topics %}
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: rgba(255,255,255,0.01); border: 1px solid var(--glass-border); border-radius: 10px;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <a href="{{ url_for('toggle_topic', topic_id=topic.id) }}" style="text-decoration: none;">
+                                <div style="width: 18px; height: 18px; border-radius: 5px; border: 2.5px solid {{ 'var(--accent-success)' if topic.is_completed else 'var(--glass-border)' }}; display: flex; align-items: center; justify-content: center;">
+                                    {% if topic.is_completed %}<span style="color: var(--accent-success); font-size: 0.6rem; font-weight: 900;">✔</span>{% endif %}
+                                </div>
+                            </a>
+                            <span style="font-size: 0.85rem; {{ 'text-decoration: line-through; color: var(--text-dim);' if topic.is_completed else '' }}">{{ topic.name }}</span>
+                        </div>
+                        <div style="display: flex; gap: 0.25rem;">
+                           <button onclick="openEditTopicModal('{{ topic.id }}', '{{ topic.name }}')" style="background:transparent; border:none; cursor:pointer; font-size:0.75rem;">✏️</button>
+                            <form action="{{ url_for('delete_topic', topic_id=topic.id) }}" method="POST" style="display:inline;">
+                                <button style="background:transparent; border:none; cursor:pointer; font-size:0.75rem; color: var(--accent-danger);">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% if not subject.topic %}
+                        <p style="text-align: center; color: var(--text-dim); font-size: 0.8rem; padding: 1rem;">No topics identified in this module.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="glass-card" style="grid-column: 1 / -1; text-align: center; padding: 5rem 2rem; border: 2px dashed var(--glass-border);">
+            <p style="font-size: 4rem; margin-bottom: 1.5rem;">📚</p>
+            <h2 style="margin-bottom: 0.5rem;">Syllabus is Empty</h2>
+            <p style="color: var(--text-secondary);">Add your first subject to start building your AI study roadmap.</p>
+            <button class="btn-primary" style="margin-top: 2rem;" onclick="openSubjectModal()">+ New Subject</button>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Modals -->
+<div id="subject-modal" class="modal-overlay">
+    <div class="modal-content glass-card">
+        <h2 id="subj-modal-title">System Registration</h2>
+        <p id="subj-modal-desc" style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Register a new subject for processing.</p>
+        <form id="subj-form" action="{{ url_for('subjects') }}" method="POST">
+            <div style="margin-bottom: 1.5rem;">
+                <label>Subject Nomenclature</label>
+                <input type="text" name="name" id="subj-name" placeholder="e.g., Quantum Mechanics" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem;">
+                <div>
+                    <label>Terminal Exam Date</label>
+                    <input type="date" name="exam_date" id="subj-date" required>
+                </div>
+                <div>
+                    <label>Confidence Level (1-5)</label>
+                    <select name="confidence" id="subj-conf">
+                        <option value="1">1 (Critical Weakness)</option>
+                        <option value="2">2 (Struggling)</option>
+                        <option value="3" selected>3 (Neutral)</option>
+                        <option value="4">4 (Proficient)</option>
+                        <option value="5">5 (Mastered)</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem;">
+                <button type="submit" class="btn-primary" id="subj-submit">Register Subject</button>
+                <button type="button" class="btn-secondary" onclick="closeSubjectModal()">Abbreviate</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="topic-modal" class="modal-overlay">
+    <div class="modal-content glass-card">
+        <h2 id="topic-modal-title">Module Component</h2>
+        <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.9rem;">Add a new topic/chapter to this subject.</p>
+        <form id="topic-form" action="" method="POST">
+            <div style="margin-bottom: 2rem;">
+                <label>Component Title</label>
+                <input type="text" name="name" id="topic-name" placeholder="e.g., Hamiltonian Operators" required>
+            </div>
+            <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 1rem;">
+                <button type="submit" class="btn-primary" id="topic-submit">Attach Component</button>
+                <button type="button" class="btn-secondary" onclick="closeTopicModal()">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openSubjectModal() {
+        document.getElementById('subj-modal-title').innerText = 'System Registration';
+        document.getElementById('subj-modal-desc').innerText = 'Register a new subject for processing.';
+        document.getElementById('subj-form').action = "{{ url_for('subjects') }}";
+        document.getElementById('subj-name').value = '';
+        document.getElementById('subj-date').value = '';
+        document.getElementById('subj-submit').innerText = 'Register Subject';
+        document.getElementById('subject-modal').style.display = 'flex';
+    }
+
+    function openEditSubjectModal(id, name, date, conf) {
+        document.getElementById('subj-modal-title').innerText = 'Override Subject';
+        document.getElementById('subj-modal-desc').innerText = 'Modify parameters for this module.';
+        document.getElementById('subj-form').action = `/edit_subject/${id}`;
+        document.getElementById('subj-name').value = name;
+        document.getElementById('subj-date').value = date;
+        document.getElementById('subj-conf').value = conf;
+        document.getElementById('subj-submit').innerText = 'Apply Override';
+        document.getElementById('subject-modal').style.display = 'flex';
+    }
+
+    function closeSubjectModal() { document.getElementById('subject-modal').style.display = 'none'; }
+
+    function openTopicModal(subjectId) {
+        document.getElementById('topic-modal-title').innerText = 'Module Component';
+        document.getElementById('topic-form').action = `/add_topic/${subjectId}`;
+        document.getElementById('topic-name').value = '';
+        document.getElementById('topic-submit').innerText = 'Attach Component';
+        document.getElementById('topic-modal').style.display = 'flex';
+    }
+
+    function openEditTopicModal(topicId, name) {
+        document.getElementById('topic-modal-title').innerText = 'Modify Component';
+        document.getElementById('topic-form').action = `/edit_topic/${topicId}`;
+        document.getElementById('topic-name').value = name;
+        document.getElementById('topic-submit').innerText = 'Update Component';
+        document.getElementById('topic-modal').style.display = 'flex';
+    }
+
+    function closeTopicModal() { document.getElementById('topic-modal').style.display = 'none'; }
+</script>
+
+<style>
+    .topics-list::-webkit-scrollbar { width: 5px; }
+    .topics-list::-webkit-scrollbar-track { background: transparent; }
+    .topics-list::-webkit-scrollbar-thumb { background: var(--glass-border); border-radius: 10px; }
+</style>
+{% endblock %}

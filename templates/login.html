@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block auth_content %}
+<div class="glass-card" style="width: 440px; padding: 3.5rem; text-align: left; background: rgba(15, 23, 42, 0.8);">
+    <div style="margin-bottom: 3rem;">
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Intelligence</h1>
+        <p style="color: var(--text-secondary); line-height: 1.5;">Welcome back. Provide your credentials to access the optimization console.</p>
+    </div>
+    
+    <form method="POST">
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Username</label>
+            <input type="text" name="username" placeholder="operator_id" required>
+        </div>
+        
+        <div style="margin-bottom: 2.5rem;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.5rem;">Security Key</label>
+            <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        
+        <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; padding: 1rem;">Login to Dashboard</button>
+    </form>
+    
+    <p style="margin-top: 3rem; text-align: center; color: var(--text-dim); font-size: 0.9rem;">
+        New operative? <a href="{{ url_for('signup') }}" style="color: var(--accent-secondary); text-decoration: none; font-weight: 700;">Create Account</a>
+    </p>
+</div>
+{% endblock %}
